@@ -13,6 +13,11 @@ echo
 WAN2GP_DIR="${HOME}/.yt-factory/wan2gp"
 VENV_DIR="${WAN2GP_DIR}/venv"
 
+# Detect platform
+PLATFORM=$(uname -s)
+ARCH=$(uname -m)
+echo "Platform: $PLATFORM $ARCH"
+
 # Check Python version
 if ! command -v python3 &> /dev/null; then
     echo "ERROR: Python 3 is required but not installed."
@@ -21,7 +26,13 @@ if ! command -v python3 &> /dev/null; then
 fi
 
 python_version=$(python3 --version 2>&1 | cut -d' ' -f2)
+python_major=$(echo $python_version | cut -d. -f1)
+python_minor=$(echo $python_version | cut -d. -f2)
 echo "Python version: $python_version"
+
+if [ "$python_major" -lt 3 ] || ([ "$python_major" -eq 3 ] && [ "$python_minor" -lt 10 ]); then
+    echo "WARNING: Python 3.10+ recommended. You have $python_version"
+fi
 
 # Check git
 if ! command -v git &> /dev/null; then
@@ -31,18 +42,9 @@ fi
 
 # Create directory
 echo
-echo "Creating Wan2GP directory at ${WAN2GP_DIR}..."
+echo "Creating directory at ${WAN2GP_DIR}..."
 mkdir -p "${WAN2GP_DIR}"
 cd "${WAN2GP_DIR}"
-
-# Clone repository if not exists
-if [ ! -d "${WAN2GP_DIR}/Wan2GP" ]; then
-    echo "Cloning Wan2GP repository..."
-    git clone https://github.com/deepbeepmeep/Wan2GP.git
-else
-    echo "Wan2GP already cloned, pulling latest..."
-    cd Wan2GP && git pull && cd ..
-fi
 
 # Create virtual environment
 echo
@@ -50,23 +52,43 @@ echo "Creating Python virtual environment..."
 python3 -m venv "${VENV_DIR}"
 source "${VENV_DIR}/bin/activate"
 
-# Install dependencies
-echo
-echo "Installing dependencies..."
-cd Wan2GP
-
-# Install PyTorch with MPS support for Mac
-echo "Installing PyTorch..."
+# Upgrade pip
 pip install --upgrade pip
-pip install torch torchvision torchaudio
 
-# Install other requirements
-if [ -f "requirements.txt" ]; then
-    pip install -r requirements.txt
+# Install PyTorch based on platform
+echo
+echo "Installing PyTorch..."
+if [ "$PLATFORM" = "Darwin" ] && [ "$ARCH" = "arm64" ]; then
+    # Apple Silicon Mac - use MPS backend
+    echo "Detected Apple Silicon Mac - installing PyTorch with MPS support..."
+    pip install torch torchvision torchaudio
+else
+    # Other platforms
+    pip install torch torchvision torchaudio
 fi
 
-# Install additional deps that might be missing
+# Install core dependencies for video generation
+echo
+echo "Installing video generation dependencies..."
 pip install diffusers transformers accelerate safetensors
+pip install opencv-python pillow imageio imageio-ffmpeg
+pip install einops omegaconf
+
+# Install onnxruntime (CPU version for Mac, works with CoreML)
+if [ "$PLATFORM" = "Darwin" ]; then
+    echo "Installing onnxruntime for Mac..."
+    pip install onnxruntime
+else
+    # Try GPU version for Linux/Windows, fall back to CPU
+    pip install onnxruntime-gpu 2>/dev/null || pip install onnxruntime
+fi
+
+# Optional: Clone Wan2GP for reference (but we'll use diffusers directly)
+if [ ! -d "${WAN2GP_DIR}/Wan2GP" ]; then
+    echo
+    echo "Cloning Wan2GP repository for reference..."
+    git clone https://github.com/deepbeepmeep/Wan2GP.git 2>/dev/null || echo "Could not clone Wan2GP repo (optional)"
+fi
 
 # Check GPU support
 echo
