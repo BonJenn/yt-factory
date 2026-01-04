@@ -1,0 +1,120 @@
+# yt-factory Configuration
+# Copy to config.yaml and customize
+
+version: "1.0"
+
+# Provider Selection
+providers:
+  llm:
+    type: "openai"
+    model: "gpt-4o"
+    temperature: 0.7
+    maxTokens: 4096
+
+  tts:
+    type: "elevenlabs"
+    # type: "stub" # For testing without API calls
+    defaultVoice: "bright_female"
+    voices:
+      bright_female:
+        providerId: "21m00Tcm4TlvDq8ikWAM"
+        name: "Rachel"
+      calm_male:
+        providerId: "VR6AewLTigWG4xSOukaG"
+        name: "Arnold"
+
+  visual:
+    type: "pexels"
+    # type: "local_stub" # For testing with local files
+    localStubPath: "./assets/stock"
+    maxResultsPerQuery: 20
+    preferredResolutions:
+      longform: "1920x1080"
+      shorts: "1080x1920"
+
+  music:
+    type: "royalty_free"
+    libraryPath: "./assets/music"
+    categories:
+      upbeat:
+        - "happy_ukulele.mp3"
+        - "positive_energy.mp3"
+      light:
+        - "ambient_nature.mp3"
+        - "soft_piano.mp3"
+      trendy:
+        - "modern_beat.mp3"
+        - "chill_hop.mp3"
+
+  upload:
+    type: "youtube"
+    credentialsPath: "./credentials/youtube_oauth.json"
+    tokenPath: "./credentials/youtube_token.json"
+
+  analytics:
+    type: "youtube_analytics"
+    credentialsPath: "./credentials/youtube_oauth.json"
+    tokenPath: "./credentials/youtube_token.json"
+
+  research:
+    type: "tavily"
+    maxResults: 10
+    searchDepth: "advanced"
+
+# FFmpeg Settings
+ffmpeg:
+  path: "ffmpeg"
+  probePath: "ffprobe"
+  threads: 4
+  preset: "medium"
+  videoCodec: "libx264"
+  audioCodec: "aac"
+  audioBitrate: "192k"
+  crf: 23
+  pixelFormat: "yuv420p"
+
+# Output Settings
+output:
+  basePath: "./out"
+  cleanupAfterDays: 30
+  keepSuccessfulJobs: true
+
+# Database Settings
+database:
+  path: "./data/yt-factory.db"
+  backupEnabled: true
+  backupIntervalHours: 24
+
+# Logging
+logging:
+  level: "info"
+  pretty: true
+  file: "./logs/yt-factory.log"
+  maxFiles: 10
+  maxSize: "10MB"
+
+# Cost Tracking (approximate costs per unit)
+costs:
+  llm:
+    inputTokensPer1k: 0.005
+    outputTokensPer1k: 0.015
+  tts:
+    perCharacter: 0.00003
+  visual:
+    perRequest: 0.0
+    perDownload: 0.0
+  research:
+    perQuery: 0.01
+
+# Rate Limits
+rateLimits:
+  llm:
+    requestsPerMinute: 60
+    tokensPerMinute: 150000
+  tts:
+    requestsPerMinute: 30
+    charactersPerMinute: 100000
+  visual:
+    requestsPerMinute: 200
+  research:
+    requestsPerMinute: 20

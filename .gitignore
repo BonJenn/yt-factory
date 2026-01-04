@@ -1,0 +1,45 @@
+# Environment
+.env
+*.env.local
+
+# Credentials
+credentials/
+*.json
+!package.json
+!tsconfig.json
+
+# Database
+data/
+*.db
+*.db-journal
+*.db-wal
+
+# Output
+out/
+
+# Logs
+logs/
+*.log
+
+# Node
+node_modules/
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# AI Model cache (installed via setup scripts)
+.yt-factory/
+
+# Music library (local assets)
+assets/music/
+
+# Temp files
+*.tmp
+*.temp
+*.mp4
