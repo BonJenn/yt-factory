@@ -61,15 +61,29 @@ export async function runUploadStage(
     ? 'public'
     : 'unlisted';
 
+  // Get video path - handle both educational (edit) and sleep (sleepEdit) content
+  const videoPath = state.edit?.videoPath || state.sleepEdit?.finalVideoPath;
+  if (!videoPath) {
+    throw new Error('No video path found in edit or sleepEdit state');
+  }
+
+  // Determine category based on channel type
+  const isSleepContent = blueprint.channel.type === 'sleep_ambient';
+  const categoryId = isSleepContent ? '10' : '27'; // 10 = Music, 27 = Education
+
+  // Get thumbnail path if available (from sleep edit stage)
+  const thumbnailPath = state.sleepEdit?.thumbnailPath;
+
   // Prepare metadata
   const metadata = {
     title: state.packaging!.finalTitle,
-    description: state.packaging!.finalDescription + '\n\n' + generateCreditsSection(state),
+    description: state.packaging!.finalDescription + '\n\n' + generateCreditsSection(state, isSleepContent),
     tags: state.packaging!.finalTags,
-    categoryId: '27', // Education
+    categoryId,
     privacyStatus: initialPrivacy as 'public' | 'private' | 'unlisted',
     madeForKids: false,
     selfDeclaredMadeForKids: false,
+    thumbnailPath: thumbnailPath && existsSync(thumbnailPath) ? thumbnailPath : undefined,
   };
 
   // Upload video
@@ -78,7 +92,7 @@ export async function runUploadStage(
   let uploadResult;
   try {
     uploadResult = await providers.upload.upload(
-      state.edit!.videoPath,
+      videoPath,
       metadata,
       (progress) => {
         logger.debug(
@@ -143,11 +157,18 @@ async function runQACheck(
 ): Promise<QACheckResult> {
   const { logger, job, blueprint } = context;
 
+  // Get video path and edit state - handle both educational and sleep content
+  const videoPath = state.edit?.videoPath || state.sleepEdit?.finalVideoPath;
+  const editState = state.edit || state.sleepEdit;
+
   switch (check) {
     case 'audio_loudness_within_range': {
       // Check audio levels using ffprobe
+      if (!videoPath) {
+        return { check, passed: false, details: 'No video path found' };
+      }
       try {
-        const probeResult = await probe(state.edit!.videoPath);
+        const probeResult = await probe(videoPath);
         const audioStream = probeResult.streams.find(s => s.codecType === 'audio');
 
         if (!audioStream) {
@@ -162,7 +183,12 @@ async function runQACheck(
     }
 
     case 'captions_present': {
-      if (state.edit!.captionsPath && existsSync(state.edit!.captionsPath)) {
+      // Sleep content doesn't require captions
+      if (blueprint.channel.type === 'sleep_ambient') {
+        return { check, passed: true, details: 'Captions not required for sleep content' };
+      }
+
+      if (state.edit?.captionsPath && existsSync(state.edit.captionsPath)) {
         return { check, passed: true, details: 'VTT captions present' };
       }
 
@@ -180,7 +206,10 @@ async function runQACheck(
 
     case 'no_watermark_detected_simple_heuristic': {
       // Simple heuristic - check rights ledger for any watermark concerns
-      const ledger = state.visuals!.rightsLedger.getLedger();
+      if (!state.visuals?.rightsLedger) {
+        return { check, passed: true, details: 'No rights ledger to check' };
+      }
+      const ledger = state.visuals.rightsLedger.getLedger();
       const hasWatermarkConcerns = ledger.assets.some(
         a => a.sourceUrl.includes('watermark') || a.sourceUrl.includes('preview')
       );
@@ -197,7 +226,7 @@ async function runQACheck(
         ? blueprint.format.shorts
         : blueprint.format.longform;
 
-      const duration = state.edit!.durationSeconds;
+      const duration = editState?.durationSeconds || 0;
       const min = formatConfig?.lengthBounds.minSeconds || 0;
       const max = formatConfig?.lengthBounds.maxSeconds || Infinity;
 
@@ -210,7 +239,7 @@ async function runQACheck(
     }
 
     case 'resolution_as_expected': {
-      const resolution = state.edit!.resolution;
+      const resolution = editState?.resolution || { width: 0, height: 0 };
       const expected = job.format === 'short'
         ? { width: 1080, height: 1920 }
         : { width: 1920, height: 1080 };
@@ -229,42 +258,46 @@ async function runQACheck(
   }
 }
 
-function generateCreditsSection(state: PipelineState): string {
+function generateCreditsSection(state: PipelineState, isSleepContent: boolean = false): string {
   const lines: string[] = [];
 
   lines.push('---');
   lines.push('');
 
-  // Add asset credits
-  const ledger = state.visuals!.rightsLedger.getLedger();
-  const credits = new Set<string>();
+  // Add asset credits (if visuals exist with rights ledger)
+  if (state.visuals?.rightsLedger) {
+    const ledger = state.visuals.rightsLedger.getLedger();
+    const credits = new Set<string>();
 
-  for (const asset of ledger.assets) {
-    if (asset.attribution) {
-      credits.add(asset.attribution);
+    for (const asset of ledger.assets) {
+      if (asset.attribution) {
+        credits.add(asset.attribution);
+      }
+    }
+
+    if (credits.size > 0) {
+      lines.push('Stock footage and images provided by:');
+      for (const credit of credits) {
+        lines.push(`• ${credit}`);
+      }
+      lines.push('');
     }
   }
 
-  if (credits.size > 0) {
-    lines.push('Stock footage and images provided by:');
-    for (const credit of credits) {
-      lines.push(`• ${credit}`);
+  // Add fact sources (only for educational content with scripts)
+  if (!isSleepContent && state.script?.segments) {
+    const sources = new Set<string>();
+    for (const segment of state.script.segments) {
+      if (segment.sourceUrl) {
+        sources.add(segment.sourceUrl);
+      }
     }
-    lines.push('');
-  }
 
-  // Add fact sources
-  const sources = new Set<string>();
-  for (const segment of state.script!.segments) {
-    if (segment.sourceUrl) {
-      sources.add(segment.sourceUrl);
-    }
-  }
-
-  if (sources.size > 0) {
-    lines.push('Sources:');
-    for (const source of Array.from(sources).slice(0, 5)) {
-      lines.push(`• ${source}`);
+    if (sources.size > 0) {
+      lines.push('Sources:');
+      for (const source of Array.from(sources).slice(0, 5)) {
+        lines.push(`• ${source}`);
+      }
     }
   }
 

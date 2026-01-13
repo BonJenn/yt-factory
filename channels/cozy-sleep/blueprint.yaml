@@ -1,0 +1,446 @@
+version: '1.0'
+channel:
+  slug: cozy-sleep
+  displayName: Cozy Sleep Sounds
+  locale: en-US
+  # Sleep/Ambient channel type - uses simplified pipeline
+  type: sleep_ambient
+
+niche:
+  id: sleep_ambient
+  description: Relaxing ambient videos for sleep, study, and relaxation.
+  allowedTopics:
+    - sleep sounds
+    - rain sounds
+    - thunderstorm ambience
+    - cozy atmosphere
+    - fireplace sounds
+    - snow ambience
+    - ocean waves
+    - nature sounds
+    - lo-fi ambience
+  disallowedTopics:
+    - politics
+    - news
+    - stimulating content
+    - horror
+    - jumpscares
+    - loud sounds
+    - bright flashing lights
+
+contentRules:
+  tone:
+    - calming
+    - cozy
+    - peaceful
+  readingLevel: grade_8
+  tabooWords: []
+  safety:
+    monetizationSafe: true
+    avoidMedicalClaims: true
+    avoidCopyrightMusic: true
+    requireCitationsForClaims: false  # Not needed for ambient content
+    noHateHarassment: true
+    noAdult: true
+    noGraphicViolence: true
+    avoidMisleadingPackaging: true
+
+format:
+  type: longform  # Sleep content is always long-form
+  longform:
+    enabled: true
+    lengthBounds:
+      minSeconds: 1800    # 30 minutes minimum
+      maxSeconds: 43200   # 12 hours maximum
+    pacing: slow
+    narration:
+      required: false  # No narration for sleep content
+    music:
+      mode: royalty_free
+      vibe:
+        - sleepy
+        - ambient
+        - lofi
+        - calm
+        - cozy
+        - meditation
+      duckingDb: 0  # No ducking needed (no voice)
+    visuals:
+      mode: mixed  # AI generation + stock fallback
+      styleGuide:
+        keywords:
+          - cozy
+          - warm lighting
+          - atmospheric
+          - night time
+          - rain
+          - snow
+          - fireplace
+        avoid:
+          - bright daylight
+          - people faces
+          - text overlays
+          - watermarks
+    captions:
+      burnIn: false
+      outputVtt: false  # No captions for ambient content
+
+# Sleep-specific configuration
+sleepContent:
+  enabled: true
+
+  # Visual generation settings
+  visuals:
+    clipDurationSeconds: 10
+    targetDurationHours: 10  # 10 hours for full videos
+    aspectRatio: '16:9'
+    generationMode: standard
+    loopCrossfadeMs: 2000  # 2 second crossfade between loops
+    loopTrimStartSeconds: 1.5  # Skip first 1.5s of clip for subsequent loops (skips "rain starting" etc.)
+    addSubtleMotion: false
+    styleKeywords:
+      - cozy interior
+      - warm lighting
+      - atmospheric
+      - cinematic
+      - peaceful
+      - night time
+      - rain on window
+    negativePrompt: 'DO NOT SHOW: camera, video camera, DSLR, mirrorless camera, camera lens, camera body, tripod, camera tripod, photography equipment, filming equipment, recording equipment, camera rig, camera mount, studio equipment, lighting equipment, softbox, ring light, camera operator, photographer, cameraman, filming crew, behind the scenes, photo shoot, video shoot, camera visible in frame, equipment visible, people, faces, humans, text, watermark, logo, blurry, distorted, bright harsh lighting, daytime, jump cuts'
+
+  # Audio layers
+  audio:
+    music:
+      mood: ambient
+      volume: 0.15
+      loop: true
+      fadeInSeconds: 5
+      fadeOutSeconds: 15
+    ambientLayers:
+      - type: rain
+        volume: 0.4
+        loop: true
+        fadeInSeconds: 3
+        fadeOutSeconds: 5
+    masterVolume: 1.0
+    crossfadeLoopMs: 2000
+
+  # Concept generation
+  concept:
+    useLLM: true  # Use LLM for creative POV concepts
+    templates:
+      # Emotional/relatable templates (higher weight)
+      - template: "POV you finally have nothing to worry about in a {location}"
+        weight: 3
+      - template: "POV you called in sick and it's {weather} outside your {location}"
+        weight: 3
+      - template: "POV your anxiety took the day off - {location} with {weather}"
+        weight: 3
+      - template: "You're safe here - {location} during {weather}"
+        weight: 3
+      # Standard templates
+      - template: "POV you're sleeping in a {location} during a {weather}"
+        weight: 2
+      - template: "POV you're falling asleep in a {location} with {weather} outside"
+        weight: 2
+      - template: "POV you escaped to a {location} and it's finally quiet"
+        weight: 2
+      - template: "The {location} you needed after a long week - {weather}"
+        weight: 2
+    locations:
+      # Trending/viral locations
+      - Hogwarts dormitory
+      - Hobbit hole in the Shire
+      - Grandma's cottage you remember from childhood
+      - cabin your therapist would approve of
+      - Ghibli-style countryside house
+      - bookshop after closing time
+      - library on a university campus
+      - treehouse hideaway
+      # Luxury/aspirational
+      - luxury NYC penthouse
+      - Parisian attic apartment
+      - Venice canal apartment
+      - Santorini cave house
+      - Tokyo high-rise apartment
+      - Dubai skyrise with floor-to-ceiling windows
+      - Malibu beach house
+      - Monaco yacht cabin
+      # Cozy/traditional
+      - cozy Swedish cabin
+      - Japanese ryokan
+      - Irish countryside cottage
+      - Alpine ski lodge
+      - Scottish highland manor
+      - Norwegian fjord cabin
+      - Canadian wilderness cabin
+      - Vermont farmhouse
+      - Bavarian mountain lodge
+      # Unique/travel
+      - night train through Europe
+      - houseboat in Amsterdam
+      - Moroccan riad
+      - Greek island villa
+      - Prague old town loft
+      - lighthouse keeper's quarters
+      - converted barn in Tuscany
+      - sleeper car on the Orient Express
+      - first class airplane cabin at 40,000 feet
+      - cruise ship stateroom
+      - vintage Airstream trailer
+      # Fantasy/sci-fi
+      - space station orbiting Earth
+      - lunar base looking at Earth
+      - Mars colony habitat
+      - underwater research station
+      - submarine viewing deck
+      - cloud city floating above mountains
+      - enchanted forest cottage
+      - wizard's tower study
+      - dragon's treasure hoard
+      - pirate ship captain's quarters
+      - steampunk airship cabin
+      # Outdoor/nature
+      - tent in a forest during rain
+      - beach cabana at sunset
+      - hammock in a tropical rainforest
+      - igloo under the northern lights
+      - desert oasis tent
+      - cliffside cave with ocean view
+      - bamboo hut in Bali
+      - safari lodge in the Serengeti
+      - ice hotel room in Sweden
+      - overwater bungalow in the Maldives
+      # Historical/royal
+      - king's bedchamber in a medieval castle
+      - Egyptian pharaoh's palace
+      - Victorian manor
+      - Roman emperor's villa
+      - samurai's quarters in feudal Japan
+      - French chateau
+      - Russian tsar's winter palace
+      # Nostalgic/emotional
+      - your childhood bedroom
+      - the room you always wanted as a kid
+      - the apartment you can finally afford
+      - the vacation house from your dreams
+      - the bedroom you'll have someday
+    weatherOptions:
+      # Classic rain/storm
+      - thunderstorm
+      - gentle rain
+      - heavy rain
+      - soft rain on the window
+      - autumn rain
+      - distant thunder
+      - summer storm
+      # Snow/winter
+      - heavy snowstorm
+      - light snow falling
+      - winter storm
+      - blizzard outside
+      # Fire/warmth
+      - crackling fireplace
+      - warm fire burning
+      # Wind
+      - wind howling
+      - gentle breeze
+      - autumn wind
+      # Ocean/water
+      - ocean waves nearby
+      - waves crashing outside
+      - gentle waves lapping
+      - rain on the water
+      # Nature
+      - crickets chirping
+      - forest sounds
+      - tropical birds
+      # Space/unique
+      - silence of space
+      - deep underwater silence
+      - engine hum of the aircraft
+      - train wheels on tracks
+
+  # Packaging for sleep content
+  packaging:
+    title:
+      templates:
+        # Emotional hooks first (higher engagement)
+        - '"{concept}" | {duration} Hours'
+        - '{concept} | The Sleep Video You Needed'
+        - '{concept} | {duration} Hours of Peace'
+        # Standard formats
+        - '{concept} | {duration} | Sleep Sounds'
+        - '{concept} - {weather} Ambience'
+      includeDuration: true
+      maxChars: 100
+    baseTags:
+      # High-traffic search terms
+      - sleep
+      - rain sounds for sleeping
+      - rain on window
+      - cozy rain
+      - thunderstorm sounds
+      - study with me
+      - relaxing rain
+      - asmr rain
+      - white noise
+      - rain asmr
+      # Trending/viral tags
+      - pov
+      - cozy ambience
+      - comfort content
+      - anxiety relief
+      - calming videos
+      # Standard sleep tags
+      - sleep music
+      - deep sleep
+      - insomnia help
+      - relaxation
+      - meditation
+      - stress relief
+      - background noise
+      - 10 hours
+    descriptionTemplate: |
+      {concept}
+
+      Perfect for:
+      - Falling asleep
+      - Deep relaxation
+      - Study sessions
+      - Reading
+      - Meditation
+      - Work focus
+      - Anxiety relief
+
+      {duration} of uninterrupted ambient atmosphere.
+
+      Best experienced with headphones for immersive sound.
+
+      New cozy ambient videos every day!
+
+      #sleep #relaxing #ambient #cozy #rainsounds
+
+  # Upload schedule
+  dailyUploadHourUTC: 20  # 8 PM UTC
+
+  # Cost limit per video (Kling generation)
+  maxCostPerVideo: 5
+
+  # Number of Shorts to generate after each long-form video
+  shortsPerVideo: 1
+
+packagingRules:
+  longform:
+    title:
+      templates:
+        - '{concept} | {duration} Hours'
+      maxChars: 100
+    thumbnail:
+      enabled: true
+      style:
+        composition: cozy interior + weather element
+        fontStyle: elegant_serif
+        textMaxWords: 4
+        brandColors:
+          - '#1a1a2e'  # Dark blue
+          - '#16213e'  # Navy
+          - '#e8d5b7'  # Warm cream
+        avoid:
+          - bright colors
+          - busy backgrounds
+          - people
+
+abTesting:
+  enabled: false  # Simpler approach for ambient content
+
+research:
+  enabled: false  # No research needed for ambient content
+
+growthMode:
+  mode: conservative
+  packaging:
+    generateCandidates:
+      longformTitles: 5
+      longformThumbnails: 3
+      shortsHooks: 0
+    preUploadScoring:
+      enabled: false
+  contentMix:
+    autoSwitchEnabled: false
+    targetMix:
+      shortsPercent: 0
+      longformPercent: 100
+
+publishing:
+  mode: scheduled
+  cadencePresets:
+    - name: daily
+      maxPublishesPerDay: 1
+      minHoursBetweenPublishes: 20
+      shortsMaxPerDay: 0
+      longformMaxPerDay: 1
+    - name: five_per_day
+      maxPublishesPerDay: 5
+      minHoursBetweenPublishes: 4  # ~4.8 hours apart for even spacing
+      shortsMaxPerDay: 0
+      longformMaxPerDay: 5
+  selectedPreset: five_per_day
+  jitterMinutes: 30
+  safetyLimits:
+    rampUpDays: 0  # No ramp-up for established channel
+    maxUploadsPerRolling24h: 5
+    maxFailuresBeforePause: 2
+    pauseOnPolicySignals: true
+  uploadStrategy:
+    uploadAs: public
+    unlistedWarmupMinutes: 0
+
+adaptiveLearning:
+  enabled: false  # Simpler approach for ambient content
+
+templateLibrary:
+  enabled: false  # Not needed for ambient content
+
+originality:
+  enabled: true
+  cooldowns:
+    themeReuseCooldownVideos: 7   # Can reuse location after 7 videos
+    topicFamilyCooldownVideos: 3  # Can reuse weather type after 3 videos
+    templateCooldownVideos: 0
+  diversityConstraints:
+    maxSameTemplatePercentPerWeek: 100
+    maxSameTopicFamilyPercentPerWeek: 50
+  similarityFilters:
+    enabled: true
+    maxTitleSimilarity: 0.85
+    maxHookSimilarity: 1.0  # Not applicable
+    maxScriptSimilarity: 1.0  # Not applicable
+  history:
+    keepLastNVideos: 100
+
+factVerification:
+  enabled: false  # Not needed for ambient content
+
+rightsLedger:
+  enabled: true
+  requireSourceForEveryAsset: true
+  storeLicenseNotes: true
+
+shadowMode:
+  enabled: false  # Direct publish for ambient content
+
+safetyControls:
+  emergencyStopEnabled: true
+  killSwitchCommand: true
+  autoPauseOnQuotaErrors: true
+  autoPauseOnAuthErrors: true
+
+starterTopicFamilies:
+  enabled: false  # Using concept generation instead
+
+guardrails:
+  outOfNicheBehavior: reject
+  requiredComplianceScore: 0.9
+  enforceAtStages:
+    - packaging

@@ -290,6 +290,44 @@ export function initializeDatabase(): void {
     )
   `);
 
+  // Clips catalog table (for Shorts generation)
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS clips (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      channel_slug TEXT NOT NULL,
+      job_id TEXT REFERENCES jobs(id) ON DELETE SET NULL,
+      file_path TEXT NOT NULL,
+      thumbnail_path TEXT,
+      duration_seconds REAL NOT NULL,
+      location TEXT NOT NULL,
+      weather TEXT,
+      concept TEXT,
+      category TEXT,
+      tags TEXT,
+      used_in_shorts INTEGER DEFAULT 0,
+      last_used_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+  `);
+
+  // Shorts table (tracking generated shorts)
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS shorts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      channel_slug TEXT NOT NULL,
+      template TEXT NOT NULL,
+      title TEXT,
+      file_path TEXT NOT NULL,
+      clip_ids TEXT NOT NULL,
+      duration_seconds REAL NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      video_id TEXT,
+      published_at TEXT,
+      views INTEGER DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+  `);
+
   // Create indexes
   database.exec(`
     CREATE INDEX IF NOT EXISTS idx_jobs_channel ON jobs(channel_slug);
@@ -300,6 +338,11 @@ export function initializeDatabase(): void {
     CREATE INDEX IF NOT EXISTS idx_learning_channel_cluster ON learning_signals(channel_slug, cluster_id);
     CREATE INDEX IF NOT EXISTS idx_history_channel ON video_history(channel_slug);
     CREATE INDEX IF NOT EXISTS idx_cooldown_channel_type ON cooldown_history(channel_slug, item_type);
+    CREATE INDEX IF NOT EXISTS idx_clips_channel ON clips(channel_slug);
+    CREATE INDEX IF NOT EXISTS idx_clips_category ON clips(category);
+    CREATE INDEX IF NOT EXISTS idx_clips_location ON clips(location);
+    CREATE INDEX IF NOT EXISTS idx_shorts_channel ON shorts(channel_slug);
+    CREATE INDEX IF NOT EXISTS idx_shorts_status ON shorts(status);
   `);
 
   logger.info('Database initialized');

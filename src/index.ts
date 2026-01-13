@@ -29,6 +29,8 @@ import './cli/commands/analytics.js';
 import './cli/commands/learning.js';
 import './cli/commands/ab.js';
 import './cli/commands/templates.js';
+import './cli/commands/shorts.js';
+import './cli/commands/narrative.js';
 
 // Register commands
 import { registerInitCommand } from './cli/commands/init.js';
@@ -42,6 +44,8 @@ import { registerAnalyticsCommand } from './cli/commands/analytics.js';
 import { registerLearningCommand } from './cli/commands/learning.js';
 import { registerABCommand } from './cli/commands/ab.js';
 import { registerTemplatesCommand } from './cli/commands/templates.js';
+import { registerShortsCommand } from './cli/commands/shorts.js';
+import { registerNarrativeCommand } from './cli/commands/narrative.js';
 
 registerInitCommand(program);
 registerBlueprintCommand(program);
@@ -54,5 +58,7 @@ registerAnalyticsCommand(program);
 registerLearningCommand(program);
 registerABCommand(program);
 registerTemplatesCommand(program);
+registerShortsCommand(program);
+registerNarrativeCommand(program);
 
 program.parse();

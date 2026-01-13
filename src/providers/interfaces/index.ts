@@ -6,3 +6,4 @@ export * from './upload.js';
 export * from './analytics.js';
 export * from './research.js';
 export * from './word-timing.js';
+export * from './ambient-sound.js';

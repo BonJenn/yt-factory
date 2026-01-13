@@ -131,3 +131,46 @@ export function ensureLearningDir(channelSlug: string): string {
   }
   return learningDir;
 }
+
+/**
+ * Detect channel type without full blueprint validation.
+ * Useful for determining which pipeline to use.
+ */
+export function detectChannelType(channelSlug: string): 'educational' | 'sleep_ambient' | 'narrative' | null {
+  const blueprintPath = getBlueprintPath(channelSlug);
+
+  if (!existsSync(blueprintPath)) {
+    return null;
+  }
+
+  try {
+    const content = readFileSync(blueprintPath, 'utf-8');
+    const data = yaml.load(content) as Record<string, unknown>;
+
+    // Check channel.type first
+    const channel = data.channel as Record<string, unknown> | undefined;
+    if (channel?.type) {
+      const type = channel.type as string;
+      if (type === 'narrative' || type === 'sleep_ambient' || type === 'educational') {
+        return type;
+      }
+    }
+
+    // Fallback: check for narrative section
+    if (data.narrative && typeof data.narrative === 'object') {
+      const narrative = data.narrative as Record<string, unknown>;
+      if (narrative.enabled === true) {
+        return 'narrative';
+      }
+    }
+
+    // Fallback: check for sleepContent section
+    if (data.sleepContent && typeof data.sleepContent === 'object') {
+      return 'sleep_ambient';
+    }
+
+    return 'educational';
+  } catch {
+    return null;
+  }
+}

@@ -12,6 +12,10 @@ import { createPexelsProvider } from './visual/pexels.js';
 import { createLocalStubVisualProvider } from './visual/local-stub.js';
 import { createLocalGenProvider } from './visual/local-gen.js';
 import { createMixedVisualProvider } from './visual/mixed.js';
+import { createKlingProvider } from './visual/kling.js';
+import { createKlingMixedProvider } from './visual/kling-mixed.js';
+import { createRunwayProvider } from './visual/runway.js';
+import { createRunwayMixedProvider } from './visual/runway-mixed.js';
 import { createRoyaltyFreeMusicProvider } from './music/royalty-free.js';
 import { createYouTubeUploadProvider } from './upload/youtube.js';
 import { createYouTubeAnalyticsProvider } from './analytics/youtube-analytics.js';
@@ -45,6 +49,13 @@ export { createWhisperWordTimingProvider, createEvenSplitWordTimingProvider };
 // Export visual provider factories
 export { createLocalGenProvider } from './visual/local-gen.js';
 export { createMixedVisualProvider } from './visual/mixed.js';
+export { createKlingProvider } from './visual/kling.js';
+export { createKlingMixedProvider } from './visual/kling-mixed.js';
+export { createRunwayProvider } from './visual/runway.js';
+export { createRunwayMixedProvider } from './visual/runway-mixed.js';
+
+// Export ambient sound provider factory
+export { createAmbientSoundProvider } from './audio/ambient-sounds.js';
 
 let cachedProviders: Providers | null = null;
 
@@ -102,6 +113,89 @@ export function createProviders(): Providers {
       generator,
       fallback,
       preferGeneration: (visualConfig.preferGeneration as boolean) ?? true,
+    });
+  } else if (visualType === 'kling') {
+    // Kling AI generation only
+    const visualConfig = config.providers.visual as Record<string, unknown>;
+    // Support both native Kling API (with secret) and PiAPI (key only)
+    const apiKey = process.env.KLING_ACCESS_KEY || process.env.PIAPI_API_KEY || '';
+    const secretKey = process.env.KLING_SECRET_KEY || process.env.PIAPI_API_KEY_SECRET;
+    visual = createKlingProvider({
+      apiKey,
+      secretKey,
+      model: visualConfig.klingModel as string || 'kling-v1-5',
+      mode: visualConfig.klingMode as 'standard' | 'pro' || 'standard',
+      duration: visualConfig.klingDuration as 5 | 10 || 5,
+      aspectRatio: visualConfig.klingAspectRatio as '16:9' | '9:16' | '1:1' || '16:9',
+    });
+  } else if (visualType === 'kling_mixed') {
+    // Kling AI + Pexels stock fallback (recommended for production)
+    const visualConfig = config.providers.visual as Record<string, unknown>;
+    const fallback = createPexelsProvider({
+      maxResultsPerQuery: config.providers.visual.maxResultsPerQuery,
+      preferredResolutions: config.providers.visual.preferredResolutions,
+    });
+    // Support both native Kling API (with secret) and PiAPI (key only)
+    const apiKey = process.env.KLING_ACCESS_KEY || process.env.PIAPI_API_KEY || '';
+    const secretKey = process.env.KLING_SECRET_KEY || process.env.PIAPI_API_KEY_SECRET;
+
+    const klingModel = visualConfig.klingModel as string || 'kling-v1-5';
+    logger.info({
+      klingModel,
+      rawValue: visualConfig.klingModel,
+      visualConfigKeys: Object.keys(visualConfig),
+    }, 'Creating Kling mixed provider');
+
+    visual = createKlingMixedProvider({
+      kling: {
+        apiKey,
+        secretKey,
+        model: klingModel,
+        mode: visualConfig.klingMode as 'standard' | 'pro' || 'standard',
+        duration: visualConfig.klingDuration as 5 | 10 || 5,
+        aspectRatio: visualConfig.klingAspectRatio as '16:9' | '9:16' | '1:1' || '16:9',
+      },
+      fallback,
+      preferGeneration: (visualConfig.preferGeneration as boolean) ?? true,
+      maxCostPerVideo: visualConfig.maxCostPerVideo as number || 50,
+    });
+  } else if (visualType === 'runway') {
+    // Runway AI generation only
+    const visualConfig = config.providers.visual as Record<string, unknown>;
+    const apiKey = process.env.RUNWAY_API_KEY || '';
+    visual = createRunwayProvider({
+      apiKey,
+      videoModel: visualConfig.runwayVideoModel as string || 'gen4_turbo',
+      imageModel: visualConfig.runwayImageModel as string || 'gen4_image_turbo',
+      duration: visualConfig.runwayDuration as 5 | 10 || 10,
+      aspectRatio: visualConfig.runwayAspectRatio as '16:9' | '9:16' | '1:1' || '16:9',
+    });
+  } else if (visualType === 'runway_mixed') {
+    // Runway AI + Pexels stock fallback (recommended for production)
+    const visualConfig = config.providers.visual as Record<string, unknown>;
+    const fallback = createPexelsProvider({
+      maxResultsPerQuery: config.providers.visual.maxResultsPerQuery,
+      preferredResolutions: config.providers.visual.preferredResolutions,
+    });
+    const apiKey = process.env.RUNWAY_API_KEY || '';
+
+    const runwayVideoModel = visualConfig.runwayVideoModel as string || 'gen4_turbo';
+    logger.info({
+      runwayVideoModel,
+      visualConfigKeys: Object.keys(visualConfig),
+    }, 'Creating Runway mixed provider');
+
+    visual = createRunwayMixedProvider({
+      runway: {
+        apiKey,
+        videoModel: runwayVideoModel,
+        imageModel: visualConfig.runwayImageModel as string || 'gen4_image_turbo',
+        duration: visualConfig.runwayDuration as 5 | 10 || 10,
+        aspectRatio: visualConfig.runwayAspectRatio as '16:9' | '9:16' | '1:1' || '16:9',
+      },
+      fallback,
+      preferGeneration: (visualConfig.preferGeneration as boolean) ?? true,
+      maxCostPerVideo: visualConfig.maxCostPerVideo as number || 10,
     });
   } else {
     // Default: Pexels stock footage

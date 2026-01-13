@@ -43,3 +43,6 @@ assets/music/
 *.tmp
 *.temp
 *.mp4
+assets/music/
+# Large binary files
+.cache/

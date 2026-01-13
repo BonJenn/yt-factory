@@ -22,6 +22,11 @@ export async function selectNextContent(
   channelSlug: string,
   blueprint: Blueprint
 ): Promise<ContentSelection | null> {
+  // Check if this is a sleep/ambient channel
+  if (blueprint.channel.type === 'sleep_ambient') {
+    return selectSleepContent(channelSlug, blueprint);
+  }
+
   // Determine format based on content mix and recent history
   const format = selectFormat(channelSlug, blueprint);
 
@@ -59,6 +64,69 @@ export async function selectNextContent(
     theme,
     angle,
     templateId,
+    prompt,
+  };
+}
+
+/**
+ * Select content for sleep/ambient channels.
+ * Uses the concept configuration to build prompts with locations and weather.
+ */
+function selectSleepContent(
+  channelSlug: string,
+  blueprint: Blueprint
+): ContentSelection | null {
+  const sleepConfig = blueprint.sleepContent;
+  if (!sleepConfig?.concept) {
+    return null;
+  }
+
+  const concept = sleepConfig.concept;
+  const locations = concept.locations || [];
+  const weatherOptions = concept.weatherOptions || [];
+
+  if (locations.length === 0 || weatherOptions.length === 0) {
+    return null;
+  }
+
+  // Get recent themes to avoid repetition
+  const recentThemes = getRecentThemes(channelSlug);
+
+  // Select location (avoid recently used)
+  const availableLocations = locations.filter(loc => !recentThemes.includes(loc));
+  const location = availableLocations.length > 0
+    ? availableLocations[Math.floor(Math.random() * availableLocations.length)]
+    : locations[Math.floor(Math.random() * locations.length)];
+
+  // Select weather
+  const weather = weatherOptions[Math.floor(Math.random() * weatherOptions.length)];
+
+  // Build prompt using template
+  const templates = concept.templates || [{ template: 'POV you\'re sleeping in a {location} during a {weather}', weight: 1 }];
+
+  // Weighted random template selection
+  const totalWeight = templates.reduce((sum, t) => sum + (t.weight || 1), 0);
+  let rand = Math.random() * totalWeight;
+  let selectedTemplate = templates[0].template;
+
+  for (const t of templates) {
+    rand -= t.weight || 1;
+    if (rand <= 0) {
+      selectedTemplate = t.template;
+      break;
+    }
+  }
+
+  const prompt = selectedTemplate
+    .replace('{location}', location)
+    .replace('{weather}', weather);
+
+  return {
+    format: 'long',
+    topicFamilyId: 'sleep_ambient',
+    theme: location,
+    angle: weather,
+    templateId: 'sleep_pov',
     prompt,
   };
 }
@@ -247,6 +315,17 @@ export function calculateDailyContentPlan(
     return plan;
   }
 
+  // For sleep/ambient channels, use sleep content selection
+  if (blueprint.channel.type === 'sleep_ambient') {
+    for (let i = 0; i < preset.longformMaxPerDay; i++) {
+      const content = selectSleepContent(channelSlug, blueprint);
+      if (content) {
+        plan.push(content);
+      }
+    }
+    return plan.slice(0, preset.maxPublishesPerDay);
+  }
+
   // Plan shorts
   for (let i = 0; i < preset.shortsMaxPerDay; i++) {
     const content = selectNextContentSync(channelSlug, blueprint, 'short');
@@ -271,6 +350,11 @@ function selectNextContentSync(
   blueprint: Blueprint,
   format: 'short' | 'long'
 ): ContentSelection | null {
+  // For sleep/ambient channels, use sleep content selection
+  if (blueprint.channel.type === 'sleep_ambient') {
+    return selectSleepContent(channelSlug, blueprint);
+  }
+
   const weights = getAllPolicyWeights(channelSlug);
   const weightMap = new Map(weights.map(w => [w.clusterId, w.weight]));
 

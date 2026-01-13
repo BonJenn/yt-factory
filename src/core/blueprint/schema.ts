@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import { SleepContentSchema, type SleepContent } from './schema-sleep.js';
+
+// ============================================
+// Channel Type (Educational vs Sleep/Ambient vs Narrative)
+// ============================================
+export const ChannelTypeSchema = z.enum(['educational', 'sleep_ambient', 'narrative']);
 
 // ============================================
 // Channel Configuration
@@ -7,6 +13,8 @@ export const ChannelSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens'),
   displayName: z.string().min(1).max(100),
   locale: z.string().default('en-US'),
+  /** Channel type determines pipeline behavior */
+  type: ChannelTypeSchema.default('educational'),
 });
 
 // ============================================
@@ -506,6 +514,8 @@ export const BlueprintSchema = z.object({
   safetyControls: SafetyControlsSchema.default({}),
   starterTopicFamilies: StarterTopicFamiliesSchema.default({}),
   guardrails: GuardrailsSchema.default({}),
+  /** Sleep/ambient content configuration (only used when channel.type = 'sleep_ambient') */
+  sleepContent: SleepContentSchema.optional(),
 });
 
 export type Blueprint = z.infer<typeof BlueprintSchema>;
@@ -540,3 +550,21 @@ export type VisualScoringConfig = z.infer<typeof VisualScoringConfigSchema>;
 export type VisualQAConfig = z.infer<typeof VisualQAConfigSchema>;
 export type VideoGenerationConfig = z.infer<typeof VideoGenerationConfigSchema>;
 export type VisualsConfig = z.infer<typeof VisualsConfigSchema>;
+export type ChannelType = z.infer<typeof ChannelTypeSchema>;
+
+// Re-export sleep content types
+export { SleepContentSchema } from './schema-sleep.js';
+export type { SleepContent } from './schema-sleep.js';
+export type {
+  SceneType,
+  SceneLocation,
+  WeatherType,
+  AmbientSoundLayer,
+  MusicLayer,
+  SleepAudioConfig,
+  SleepVisualConfig,
+  ConceptTemplate,
+  ConceptGenerationConfig,
+  SleepTitleConfig,
+  SleepPackagingConfig,
+} from './schema-sleep.js';

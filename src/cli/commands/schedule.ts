@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { loadBlueprint, listChannels } from '../../core/blueprint/loader.js';
+import { loadBlueprint, listChannels, detectChannelType, blueprintExists } from '../../core/blueprint/loader.js';
 import { SchedulerDaemon } from '../../core/scheduler/daemon.js';
 import { calculateDailyContentPlan } from '../../core/scheduler/content-planner.js';
 import { getSchedulerState } from '../../db/models/scheduler.js';
@@ -24,6 +24,20 @@ export function registerScheduleCommand(program: Command): void {
       }
 
       for (const channel of channels) {
+        // Check if blueprint exists
+        if (!blueprintExists(channel)) {
+          console.error(`Blueprint not found for "${channel}"`);
+          process.exit(1);
+        }
+
+        // Narrative channels have their own blueprint format, skip full validation
+        const channelType = detectChannelType(channel);
+        if (channelType === 'narrative') {
+          console.log(`Channel "${channel}" is a narrative channel`);
+          continue;
+        }
+
+        // Validate non-narrative blueprints
         const result = loadBlueprint(channel);
         if (!result.success) {
           console.error(`Error loading blueprint for "${channel}": ${result.error}`);
@@ -37,7 +51,7 @@ export function registerScheduleCommand(program: Command): void {
 
       daemon = new SchedulerDaemon({
         channelSlug: channels[0],
-        checkIntervalMs: 60000,
+        checkIntervalMs: 30 * 60 * 1000, // Check every 30 minutes
         maxConcurrentJobs: 1,
       });
 

@@ -1,0 +1,237 @@
+# Unsolved Cases Channel Blueprint
+# Deep dives into the world's most baffling unsolved mysteries
+
+channel:
+  name: Unsolved Cases
+  handle: "@UnsolvedCasesOfficial"
+  type: narrative
+  description: "Deep dives into the world's most baffling unsolved cases. Missing persons, cold case murders, and mysteries that still haunt investigators today."
+
+narrative:
+  enabled: true
+
+  # Content style - true_crime for factual, respectful approach
+  style: true_crime
+
+  # 10-12 minutes is the sweet spot for true crime
+  targetDurationMinutes: 12
+
+  # Topic pool organized by case type
+  topics:
+    # Disappearances - high engagement, emotional hook
+    - category: Missing Persons
+      weight: 3
+      items:
+        - "The Disappearance of Maura Murray"
+        - "The Vanishing of Brian Shaffer"
+        - "The Springfield Three"
+        - "The Disappearance of Brandon Swanson"
+        - "The Beaumont Children Disappearance"
+        - "The Missing Sodder Children"
+        - "The Disappearance of Amy Lynn Bradley"
+        - "The Vanishing of Lars Mittank"
+        - "The Disappearance of Bryce Laspisa"
+        - "The Fort Worth Missing Trio"
+        - "The Disappearance of Asha Degree"
+        - "The Vanishing of Johnny Gosch"
+        - "The Disappearance of Kyron Horman"
+        - "The Missing Fandel Children"
+        - "The Disappearance of Sneha Anne Philip"
+
+    # Cold case murders - classic true crime content
+    - category: Unsolved Murders
+      weight: 3
+      items:
+        - "The Black Dahlia Murder"
+        - "The Zodiac Killer's Unsolved Ciphers"
+        - "The Long Island Serial Killer"
+        - "The Delphi Murders"
+        - "The West Mesa Bone Collector"
+        - "The Texarkana Phantom Killer"
+        - "The Cleveland Torso Murders"
+        - "The Hinterkaifeck Murders"
+        - "The Villisca Axe Murders"
+        - "The Keddie Cabin Murders"
+        - "The Lane Bryant Shooting"
+        - "The Tylenol Murders"
+        - "The Freeway Phantom"
+        - "The Oakland County Child Killer"
+        - "The Bible John Murders"
+
+    # Unidentified victims - unique angle, respectful approach
+    - category: Unidentified Victims
+      weight: 2
+      items:
+        - "The Somerton Man Mystery"
+        - "The Isdal Woman"
+        - "The Boy in the Box"
+        - "Lyle Stevik - Who Was He?"
+        - "The Lady of the Dunes"
+        - "The El Dorado Jane Doe"
+        - "The Princess Doe Case"
+        - "The Annandale Jane Doe"
+        - "The Grateful Doe Mystery"
+        - "The Racine County Jane Doe"
+
+    # Strange deaths - mysterious circumstances
+    - category: Mysterious Deaths
+      weight: 2
+      items:
+        - "The Dyatlov Pass Incident"
+        - "The Death of Elisa Lam"
+        - "The Lead Masks Case"
+        - "The Tamam Shud Case"
+        - "The Death of Kendrick Johnson"
+        - "The Mary Celeste Mystery"
+        - "The Death of Blair Adams"
+        - "The Taman Shud Case"
+        - "The Death of Rey Rivera"
+        - "The Circleville Letter Writer"
+
+    # International cases - underserved in English content
+    - category: International Mysteries
+      weight: 2
+      items:
+        - "The Disappearance of Madeleine McCann"
+        - "The Case of Xavier Dupont de Ligonnes"
+        - "The Setagaya Family Murder"
+        - "The Hinterkaifeck Farm Murders"
+        - "The Disappearance of the Yuba County Five"
+        - "The Eriksson Twins Case"
+        - "The Arushi Talwar Murder"
+        - "The Disappearance of Marion Barter"
+        - "The Wanda Beach Murders"
+        - "The Monster of Florence"
+
+    # Historical unsolved cases - evergreen content
+    - category: Historical Cold Cases
+      weight: 1
+      items:
+        - "Jack the Ripper's True Identity"
+        - "The Axeman of New Orleans"
+        - "The Servant Girl Annihilator"
+        - "The Hall-Mills Murder Case"
+        - "The Murder of Julia Wallace"
+        - "The Atlanta Ripper"
+        - "The Murder of William Desmond Taylor"
+        - "The Disappearance of Ambrose Bierce"
+        - "The Grimes Sisters Murder"
+        - "The Boy Governor Murder"
+
+  # Script settings optimized for true crime
+  script:
+    wordsPerMinute: 145  # Slightly slower for gravitas
+    tone: suspenseful
+    narratorStyle: serious
+    includeHook: true
+    includeCallToAction: true
+
+  # TTS - deep male voice for authority
+  tts:
+    provider: openai
+    voiceId: onyx  # Deep, authoritative male voice
+    speed: 0.95    # Slightly slower for dramatic effect
+
+  # Image generation - cinematic true crime aesthetic
+  images:
+    provider: dalle
+    width: 1792
+    height: 1024
+    quality: standard
+    style: cinematic
+    stylePrefix: "Cinematic photograph, moody lighting, film grain, dark atmosphere, no people, documentary style"
+
+  # Video composition
+  compose:
+    width: 1920
+    height: 1080
+    fps: 30
+    kenBurnsZoom: 1.06  # Subtle movement
+    transitionType: crossfade
+    transitionDuration: 1.0  # Slower transitions for mood
+    musicVolume: 0.10
+    duckingDb: -16  # More aggressive ducking for clarity
+
+  # Dark, tense background music
+  music:
+    enabled: true
+    mood:
+      - dark
+      - tense
+      - mysterious
+      - ambient
+    volume: 0.10
+    duckingEnabled: true
+    duckingDb: -16
+    fadeInSeconds: 4
+    fadeOutSeconds: 6
+
+  # Captions - essential for accessibility and engagement
+  captions:
+    enabled: true
+    format: ass
+    fontSize: 26
+    fontColor: "&HFFFFFF"
+    highlightColor: "&H00FFFF"
+    outlineColor: "&H000000"
+    outlineWidth: 2
+    position: bottom
+    marginV: 50
+    maxWordsPerLine: 5
+    maxCharsPerLine: 40
+    transcriptionProvider: whisper
+
+  # Research settings
+  research:
+    enabled: true
+    useWebSearch: true
+    maxSources: 5
+
+  # Cost limit - ~$1.15 per video expected
+  maxCostPerVideo: 2.00
+
+# YouTube upload configuration
+upload:
+  enabled: true
+  tokenPath: ./credentials/youtube_token_unsolved.json  # Channel-specific token
+  schedule:
+    frequency: daily
+    time: "18:00"
+    timezone: America/New_York
+  category: Entertainment
+  defaultTags:
+    - unsolved cases
+    - cold case
+    - true crime
+    - unsolved mysteries
+    - missing persons
+    - cold case files
+    - mystery
+    - investigation
+    - documentary
+    - crime documentary
+  titleTemplate: "{title}"
+  descriptionTemplate: |
+    {description}
+
+    This case remains unsolved to this day. If you have any information, please contact local authorities.
+
+    SUBSCRIBE for more unsolved cases: {channel_url}
+
+    #UnsolvedCases #TrueCrime #ColdCase #Mystery #UnsolvedMysteries
+
+# Shorts configuration (clips from main video)
+shorts:
+  enabled: false  # Enable later for additional reach
+  perVideo: 2
+  strategy: highlights
+  minDuration: 30
+  maxDuration: 59
+  hookStyle: question
+
+# Estimated costs per video:
+# - Script (GPT-4o): ~$0.15
+# - TTS (OpenAI): ~$0.25 (12 min @ ~9K chars)
+# - Images (DALL-E 3): ~$0.60 (15 images @ $0.04)
+# - Transcription (Whisper): ~$0.07 (12 min)
+# Total: ~$1.07 per video

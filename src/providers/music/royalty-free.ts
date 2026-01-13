@@ -69,16 +69,61 @@ export class RoyaltyFreeMusicProvider implements MusicProvider {
 
     const moodKeywords: Record<string, string[]> = {
       upbeat: ['upbeat', 'happy', 'energetic', 'fun', 'positive'],
-      light: ['light', 'soft', 'gentle', 'calm', 'ambient'],
+      light: ['light', 'soft', 'gentle'],
       trendy: ['trendy', 'modern', 'chill', 'hip', 'beat'],
       dramatic: ['dramatic', 'epic', 'intense', 'powerful'],
-      relaxing: ['relax', 'peaceful', 'soothing', 'meditation'],
+      relaxing: ['relax', 'peaceful', 'soothing'],
+      // Sleep/Ambient moods
+      sleepy: ['sleep', 'sleepy', 'dreamy', 'lullaby', 'night', 'nighttime'],
+      ambient: ['ambient', 'atmosphere', 'atmospheric', 'drone', 'pad', 'ethereal'],
+      lofi: ['lofi', 'lo-fi', 'lowfi', 'chillhop', 'study'],
+      cozy: ['cozy', 'warm', 'comfort', 'fireplace', 'cabin', 'cottage'],
+      calm: ['calm', 'tranquil', 'serene', 'quiet', 'still'],
+      meditation: ['meditation', 'meditate', 'zen', 'mindful', 'yoga', 'spa'],
+      // Theme-specific moods for sleep content
+      piano: ['piano', 'keys', 'keyboard'],
+      zen: ['zen', 'japanese', 'eastern', 'asia', 'oriental'],
+      ethereal: ['ethereal', 'mystical', 'magical', 'fantasy', 'fairy', 'elf'],
     };
 
     for (const [mood, keywords] of Object.entries(moodKeywords)) {
       if (keywords.some((kw) => lower.includes(kw))) {
         moods.push(mood);
       }
+    }
+
+    // Auto-assign moods based on filename prefixes
+    if (lower.startsWith('sleep') && !moods.includes('calm')) {
+      moods.push('calm');
+      moods.push('sleepy');
+    }
+    if (lower.includes('ambient') && !moods.includes('ambient')) {
+      moods.push('ambient');
+    }
+    // Theme-specific prefix detection
+    if (lower.startsWith('zen-') || lower.startsWith('zen_')) {
+      if (!moods.includes('zen')) moods.push('zen');
+      if (!moods.includes('meditation')) moods.push('meditation');
+      if (!moods.includes('calm')) moods.push('calm');
+    }
+    if (lower.startsWith('fantasy-') || lower.startsWith('fantasy_')) {
+      if (!moods.includes('fantasy')) moods.push('fantasy');
+      if (!moods.includes('ethereal')) moods.push('ethereal');
+      if (!moods.includes('mystical')) moods.push('mystical');
+    }
+    if (lower.startsWith('lofi-') || lower.startsWith('lofi_') || lower.startsWith('lo-fi')) {
+      if (!moods.includes('lofi')) moods.push('lofi');
+      if (!moods.includes('calm')) moods.push('calm');
+    }
+    if (lower.startsWith('calm-') || lower.startsWith('calm_')) {
+      if (!moods.includes('calm')) moods.push('calm');
+      if (!moods.includes('relaxing')) moods.push('relaxing');
+    }
+    if (lower.includes('piano')) {
+      if (!moods.includes('piano')) moods.push('piano');
+    }
+    if (lower.includes('meditation')) {
+      if (!moods.includes('meditation')) moods.push('meditation');
     }
 
     return moods;

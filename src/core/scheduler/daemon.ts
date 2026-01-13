@@ -1,7 +1,8 @@
 import { Blueprint } from '../blueprint/schema.js';
-import { loadBlueprint } from '../blueprint/loader.js';
+import { loadBlueprint, detectChannelType } from '../blueprint/loader.js';
 import { createProviders } from '../../providers/index.js';
 import { runJob, RunJobOptions } from '../pipeline/job.js';
+import { runNarrativeJob } from '../pipeline/narrative-job.js';
 import { runDailyAnalytics } from '../learning/analytics-brain.js';
 import {
   getSchedulerState,
@@ -13,8 +14,13 @@ import {
   SchedulerStatus,
 } from '../../db/models/scheduler.js';
 import { getJobsByStatus } from '../../db/models/job.js';
+import { getClipCount } from '../../db/models/clips.js';
+import { generateShorts, markShortPublished } from '../pipeline/stages/shorts-generator.js';
+import { createYouTubeUploadProvider } from '../../providers/upload/youtube.js';
 import { logger } from '../../utils/logger.js';
+import { existsSync } from 'fs';
 import { selectNextContent } from './content-planner.js';
+import { resolve } from 'path';
 
 export interface SchedulerConfig {
   channelSlug: string;
@@ -34,7 +40,7 @@ export class SchedulerDaemon {
 
   constructor(config: SchedulerConfig) {
     this.channelSlug = config.channelSlug;
-    this.checkIntervalMs = config.checkIntervalMs || 60000; // 1 minute
+    this.checkIntervalMs = config.checkIntervalMs || 30 * 60 * 1000; // 30 minutes
     this.maxConcurrentJobs = config.maxConcurrentJobs || 1;
   }
 
@@ -123,8 +129,14 @@ export class SchedulerDaemon {
       this.log.error({ error }, 'Scheduler tick failed');
 
       const errorCount = incrementErrorCount(this.channelSlug);
-      const loadResult = loadBlueprint(this.channelSlug);
-      const maxFailures = loadResult.blueprint?.publishing.safetyLimits.maxFailuresBeforePause || 3;
+
+      // Get max failures from blueprint (default to 3 for narrative channels)
+      let maxFailures = 3;
+      const channelType = detectChannelType(this.channelSlug);
+      if (channelType !== 'narrative') {
+        const loadResult = loadBlueprint(this.channelSlug);
+        maxFailures = loadResult.blueprint?.publishing.safetyLimits.maxFailuresBeforePause || 3;
+      }
 
       if (errorCount >= maxFailures) {
         await this.pause(`Too many errors (${errorCount})`);
@@ -139,19 +151,36 @@ export class SchedulerDaemon {
     // Run analytics once per day, around 6 AM
     if (hourOfDay === 6) {
       if (!this.lastAnalyticsRun || this.lastAnalyticsRun.getDate() !== now.getDate()) {
-        this.log.info('Running daily analytics');
+        // Skip analytics for sleep/ambient and narrative channels
+        const channelType = detectChannelType(this.channelSlug);
+        if (channelType === 'sleep_ambient' || channelType === 'narrative') {
+          this.lastAnalyticsRun = now;
+          return;
+        }
 
         const loadResult = loadBlueprint(this.channelSlug);
-        if (loadResult.success && loadResult.blueprint) {
-          const providers = createProviders();
-          await runDailyAnalytics(this.channelSlug, loadResult.blueprint, providers);
-          this.lastAnalyticsRun = now;
+        if (!loadResult.success || !loadResult.blueprint) {
+          return;
         }
+
+        this.log.info('Running daily analytics');
+        const providers = createProviders();
+        await runDailyAnalytics(this.channelSlug, loadResult.blueprint, providers);
+        this.lastAnalyticsRun = now;
       }
     }
   }
 
   private async maybeCreateContent(): Promise<void> {
+    // First detect channel type to determine pipeline
+    const channelType = detectChannelType(this.channelSlug);
+
+    // Handle narrative channels with their own pipeline
+    if (channelType === 'narrative') {
+      await this.maybeCreateNarrativeContent();
+      return;
+    }
+
     const loadResult = loadBlueprint(this.channelSlug);
     if (!loadResult.success || !loadResult.blueprint) {
       return;
@@ -195,9 +224,151 @@ export class SchedulerDaemon {
       createOrUpdateSchedulerState(this.channelSlug, {
         lastRunAt: new Date().toISOString(),
       });
+
+      // Generate Shorts after successful long-form video (for sleep/ambient channels)
+      if (blueprint.channel.type === 'sleep_ambient') {
+        await this.maybeGenerateShorts(blueprint);
+      }
     } catch (error) {
       this.log.error({ error }, 'Failed to create content');
       throw error;
+    }
+  }
+
+  private async maybeCreateNarrativeContent(): Promise<void> {
+    const state = getSchedulerState(this.channelSlug);
+
+    // Check minimum time between runs (24 hours for narrative content)
+    if (state?.lastRunAt) {
+      const lastRun = new Date(state.lastRunAt);
+      const hoursSinceLastRun = (Date.now() - lastRun.getTime()) / (1000 * 60 * 60);
+      if (hoursSinceLastRun < 24) {
+        this.log.debug(
+          { hoursSinceLastRun },
+          'Too soon since last narrative content'
+        );
+        return;
+      }
+    }
+
+    // Check running jobs
+    const runningJobs = getJobsByStatus('running', this.channelSlug);
+    if (runningJobs.length >= this.maxConcurrentJobs) {
+      return;
+    }
+
+    this.log.info('Creating narrative content');
+
+    try {
+      await runNarrativeJob({
+        channelSlug: this.channelSlug,
+      });
+
+      // Update last run time
+      createOrUpdateSchedulerState(this.channelSlug, {
+        lastRunAt: new Date().toISOString(),
+      });
+    } catch (error) {
+      this.log.error({ error }, 'Failed to create narrative content');
+      throw error;
+    }
+  }
+
+  private async maybeGenerateShorts(blueprint: Blueprint): Promise<void> {
+    const shortsPerVideo = blueprint.sleepContent?.shortsPerVideo ?? 3;
+
+    if (shortsPerVideo <= 0) {
+      return;
+    }
+
+    // Check if we have enough clips
+    const clipCount = getClipCount(this.channelSlug);
+    if (clipCount < 3) {
+      this.log.debug({ clipCount }, 'Not enough clips for Shorts generation yet');
+      return;
+    }
+
+    this.log.info({ count: shortsPerVideo }, 'Generating Shorts after long-form video');
+
+    try {
+      const channelDir = resolve(process.cwd(), 'channels', this.channelSlug);
+      const shortsDir = resolve(channelDir, 'shorts');
+
+      const generated = await generateShorts({
+        channelSlug: this.channelSlug,
+        outputDir: shortsDir,
+        count: shortsPerVideo,
+        minClipsRequired: 3,
+      });
+
+      this.log.info(
+        { generated: generated.length, requested: shortsPerVideo },
+        'Shorts generation completed'
+      );
+
+      // Upload generated Shorts to YouTube
+      if (generated.length > 0) {
+        await this.uploadShorts(generated, blueprint);
+      }
+    } catch (error) {
+      // Don't fail the whole job if Shorts generation fails
+      this.log.warn({ error }, 'Shorts generation failed (non-fatal)');
+    }
+  }
+
+  private async uploadShorts(
+    shorts: Array<{ id: number; title: string; filePath: string; templateId: string }>,
+    blueprint: Blueprint
+  ): Promise<void> {
+    const uploader = createYouTubeUploadProvider();
+
+    if (!uploader.isAuthenticated()) {
+      this.log.warn('YouTube not authenticated, skipping Shorts upload');
+      return;
+    }
+
+    this.log.info({ count: shorts.length }, 'Uploading Shorts to YouTube');
+
+    for (const short of shorts) {
+      try {
+        // Check if file exists
+        if (!existsSync(short.filePath)) {
+          this.log.warn({ shortId: short.id, path: short.filePath }, 'Short file not found, skipping');
+          continue;
+        }
+
+        // Clean up title (remove newlines, add #Shorts tag)
+        const title = short.title.replace(/\n/g, ' ').trim() + ' #Shorts';
+
+        // Build description
+        const description = `${short.title.replace(/\n/g, ' ')}\n\n` +
+          `🌙 Full length sleep videos on our channel!\n\n` +
+          `#Shorts #sleep #cozy #ambient #relaxing`;
+
+        // Upload to YouTube
+        this.log.info({ shortId: short.id, title }, 'Uploading Short');
+
+        const result = await uploader.upload(short.filePath, {
+          title,
+          description,
+          tags: ['Shorts', 'sleep', 'cozy', 'ambient', 'relaxing', 'rain', 'asmr'],
+          privacyStatus: 'public',
+          categoryId: '22', // People & Blogs
+        });
+
+        // Mark as published
+        markShortPublished(short.id, result.videoId);
+
+        this.log.info(
+          { shortId: short.id, videoId: result.videoId, watchUrl: result.watchUrl },
+          'Short uploaded successfully'
+        );
+
+        // Small delay between uploads
+        await new Promise(r => setTimeout(r, 5000));
+      } catch (error) {
+        this.log.warn({ error, shortId: short.id }, 'Failed to upload Short (non-fatal)');
+      }
     }
   }
 

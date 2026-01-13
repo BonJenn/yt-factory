@@ -15,11 +15,17 @@ export interface TTSOptions {
   outputFormat?: 'mp3' | 'wav' | 'ogg';
 }
 
+// Re-export WordTiming from word-timing.ts
+import { WordTiming } from './word-timing.js';
+export type { WordTiming };
+
 export interface TTSResult {
   audioBuffer: Buffer;
   durationSeconds: number;
   format: string;
   characterCount: number;
+  wordTimings?: WordTiming[];
+  cost?: number;
 }
 
 export interface TTSProvider {

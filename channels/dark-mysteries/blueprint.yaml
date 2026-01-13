@@ -1,0 +1,164 @@
+# Dark Mysteries Channel Blueprint
+# True crime, unsolved mysteries, and chilling stories
+
+channel:
+  name: Dark Mysteries
+  handle: "@DarkMysteriesOfficial"
+  type: narrative
+  description: "Exploring the world's most chilling unsolved mysteries, true crime cases, and dark stories that will keep you up at night."
+
+# Narrative content configuration
+narrative:
+  enabled: true
+
+  # Content style and tone
+  style: true_crime # true_crime | mystery | horror_fiction | historical | documentary | conspiracy
+
+  # Target video duration in minutes
+  targetDurationMinutes: 12 # 10-15 minutes is ideal for this genre
+
+  # Topic pool - categories with weighted topics
+  topics:
+    - category: Unsolved Disappearances
+      weight: 2
+      items:
+        - "The Disappearance of Maura Murray"
+        - "The Vanishing of Brandon Swanson"
+        - "The Springfield Three Mystery"
+
+    - category: Serial Killers
+      weight: 2
+      items:
+        - "The Zodiac Killer's Unsolved Ciphers"
+        - "The Long Island Serial Killer"
+        - "The Doodler of San Francisco"
+
+    - category: Strange Deaths
+      weight: 1
+      items:
+        - "The Dyatlov Pass Incident"
+        - "The Lead Masks Case"
+        - "The Death of Elisa Lam"
+
+    - category: Classic Mysteries
+      weight: 1
+      items:
+        - "The Black Dahlia Murder"
+        - "The Somerton Man Mystery"
+        - "The Hinterkaifeck Murders"
+        - "The Taman Shud Case"
+        - "The Isdal Woman"
+        - "The Boy in the Box"
+
+  # Script generation configuration
+  script:
+    wordsPerMinute: 150
+    tone: suspenseful # suspenseful | documentary | dramatic | eerie | serious | conversational
+    narratorStyle: serious # serious | conversational | dramatic | mysterious
+    includeHook: true
+    includeCallToAction: true
+
+  # TTS (Text-to-Speech) configuration
+  tts:
+    provider: openai # openai | elevenlabs
+    voiceId: onyx # Deep male voice, good for mysteries
+    speed: 1.0
+
+  # Image generation configuration
+  images:
+    provider: dalle # dalle | flux | midjourney
+    width: 1792
+    height: 1024
+    quality: standard # standard | hd
+    style: cinematic
+    stylePrefix: "Cinematic photograph, moody lighting, film grain, dark atmosphere"
+
+  # Video composition configuration
+  compose:
+    width: 1920
+    height: 1080
+    fps: 30
+    kenBurnsZoom: 1.08 # Subtle zoom effect
+    transitionType: crossfade # crossfade | cut | fade
+    transitionDuration: 0.8
+    musicVolume: 0.12 # Keep music low behind narration
+    duckingDb: -14 # How much to duck music when voice is present
+
+  # Background music configuration
+  music:
+    enabled: true
+    mood:
+      - dark
+      - tense
+      - mysterious
+    volume: 0.12
+    duckingEnabled: true
+    duckingDb: -14
+    fadeInSeconds: 3
+    fadeOutSeconds: 5
+
+  # Captions configuration
+  captions:
+    enabled: true
+    format: ass # srt | ass
+    fontSize: 28
+    fontColor: "&HFFFFFF" # White
+    highlightColor: "&H00FFFF" # Yellow highlight
+    outlineColor: "&H000000" # Black outline
+    outlineWidth: 2
+    position: bottom
+    marginV: 60
+    maxWordsPerLine: 6
+    maxCharsPerLine: 45
+    transcriptionProvider: whisper # whisper | assemblyai
+
+  # Research settings
+  research:
+    enabled: true
+    useWebSearch: true
+    maxSources: 5
+
+  # Cost limits
+  maxCostPerVideo: 2.0
+
+# Upload configuration
+upload:
+  enabled: true
+  schedule:
+    frequency: daily
+    time: "18:00"
+    timezone: America/New_York
+  category: Entertainment
+  defaultTags:
+    - true crime
+    - unsolved mysteries
+    - dark stories
+    - mystery
+    - crime documentary
+    - cold cases
+    - investigation
+  titleTemplate: "{topic} | Dark Mysteries"
+  descriptionTemplate: |
+    {description}
+
+    Join us as we explore one of the most chilling mysteries ever documented.
+
+    SUBSCRIBE for more dark mysteries: {channel_url}
+
+    #TrueCrime #UnsolvedMysteries #DarkStories #Mystery #ColdCases
+
+# Shorts generation (clips from main video)
+shorts:
+  enabled: true
+  perVideo: 2
+  strategy: highlights # highlights | random | hook_only
+  minDuration: 30
+  maxDuration: 59
+  hookStyle: question # question | statement | teaser
+
+# Cost estimates (per video @ 12 min / 1800 words / ~10K chars)
+# - Script (GPT-4o): ~$0.05
+# - TTS (OpenAI): ~$0.30 (10K chars @ $0.03/1K)
+# - Images (DALL-E 3): ~$0.72 (18 segments @ $0.04/image)
+# - Transcription (Whisper): ~$0.07 (12 min @ $0.006/min)
+# Total: ~$1.14/video

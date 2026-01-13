@@ -24,13 +24,27 @@ providers:
         name: "Arnold"
 
   visual:
-    type: "pexels"
+    type: "runway_mixed"  # Runway AI + Pexels fallback
+    # type: "kling_mixed"  # Kling AI + Pexels fallback
+    # type: "pexels"  # Stock footage only
     # type: "local_stub" # For testing with local files
     localStubPath: "./assets/stock"
     maxResultsPerQuery: 20
     preferredResolutions:
       longform: "1920x1080"
       shorts: "1080x1920"
+    # Runway AI settings
+    runwayVideoModel: "gen4_turbo"  # Image-to-video (cheaper: 5 credits/sec)
+    runwayImageModel: "dall-e-3"  # Use DALL-E for first frame (static image)
+    runwayDuration: 10  # 5 or 10 seconds for gen4_turbo
+    runwayAspectRatio: "16:9"
+    preferGeneration: true
+    maxCostPerVideo: 10  # ~$0.50 per 10-sec clip
+    # Kling AI settings (inactive)
+    klingModel: "kling-v1-6"
+    klingMode: "standard"
+    klingDuration: 5
+    klingAspectRatio: "16:9"
 
   music:
     type: "royalty_free"

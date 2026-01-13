@@ -1,16 +1,23 @@
 import { getDatabase } from '../sqlite.js';
 
 export type CheckpointStage =
+  // Educational content stages
   | 'research'
   | 'plan'
   | 'script'
   | 'tts'
   | 'visuals'
   | 'edit'
+  | 'captions'
   | 'packaging'
   | 'upload'
   | 'ab_testing'
-  | 'report';
+  | 'report'
+  // Sleep/Ambient content stages
+  | 'concept'
+  | 'loop'
+  | 'sleep_audio'
+  | 'sleep_edit';
 
 export type CheckpointStatus = 'pending' | 'running' | 'completed' | 'failed' | 'skipped';
 

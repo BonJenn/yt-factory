@@ -72,6 +72,7 @@ export class ElevenLabsProvider implements TTSProvider {
         durationSeconds: estimatedDuration,
         format: 'mp3',
         characterCount: text.length,
+        cost: this.estimateCost(text.length),
       };
     } catch (error) {
       logger.error({ error, voiceId }, 'TTS synthesis failed');

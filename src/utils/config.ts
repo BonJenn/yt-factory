@@ -32,6 +32,21 @@ const ProviderConfigSchema = z.object({
       longform: z.string().default('1920x1080'),
       shorts: z.string().default('1080x1920'),
     }).default({}),
+    // Kling AI settings
+    klingModel: z.string().optional(),
+    klingMode: z.enum(['standard', 'pro']).optional(),
+    klingDuration: z.union([z.literal(5), z.literal(10)]).optional(),
+    klingAspectRatio: z.enum(['16:9', '9:16', '1:1']).optional(),
+    preferGeneration: z.boolean().optional(),
+    maxCostPerVideo: z.number().optional(),
+    // Runway AI settings
+    runwayVideoModel: z.string().optional(),
+    runwayImageModel: z.string().optional(),
+    runwayDuration: z.union([z.literal(4), z.literal(5), z.literal(6), z.literal(8), z.literal(10)]).optional(),
+    runwayAspectRatio: z.enum(['16:9', '9:16', '1:1']).optional(),
+    // Local gen settings
+    maxGenerationDuration: z.number().optional(),
+    generationTimeout: z.number().optional(),
   }),
   music: z.object({
     type: z.string().default('royalty_free'),
